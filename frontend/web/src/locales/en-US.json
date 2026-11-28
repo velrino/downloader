@@ -1,0 +1,27 @@
+{
+  "appName": "Downloader",
+  "heading": "Download video or audio",
+  "description": "Save a video as MP4 or extract its audio as M4A.",
+  "url": "Video link",
+  "placeholder": "Paste a video link",
+  "format": "File format",
+  "video": "Video",
+  "audio": "Audio only",
+  "videoDetail": "MP4 · up to 1080p",
+  "audioDetail": "M4A · audio track",
+  "download": "Download file",
+  "working": "Preparing your file…",
+  "cancel": "Cancel",
+  "ready": "Your file is ready.",
+  "saveAgain": "Save again",
+  "limit": "Currently supports YouTube · 128 MiB per file",
+  "errors": {
+    "invalid_url": "Enter a valid video link. Downloader currently supports YouTube.",
+    "unavailable": "This video could not be downloaded. It may be restricted, live, too large, or unavailable in this format.",
+    "timeout": "This download took too long. Try a shorter video.",
+    "too_large": "This file exceeds the 128 MiB limit. Try audio only or a shorter video.",
+    "missing_tools": "The API needs FFmpeg, FFprobe, and Node.js on its PATH.",
+    "busy": "Another download is running. Try again when it finishes.",
+    "generic": "Could not complete the download. Check that the API is running and try again."
+  }
+}
