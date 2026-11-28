@@ -14,6 +14,7 @@ import {
 import { Button } from "@velrino/ui/button";
 import { Input } from "@velrino/ui/input";
 import { UIProvider } from "@velrino/ui/provider";
+import { Select } from "@velrino/ui/select";
 import { Card } from "./components/ui/card";
 import english from "./locales/en-US.json";
 import "@velrino/ui/styles.css";
@@ -28,6 +29,7 @@ void i18next.use(initReactI18next).init({
 
 type Format = "mp4" | "m4a";
 type SavedFile = { url: string; name: string };
+const resolutions = ["360", "480", "720", "1080", "1440", "2160"];
 
 function save(file: SavedFile) {
   const link = document.createElement("a");
@@ -42,6 +44,7 @@ function App() {
   const { t } = useTranslation();
   const [url, setUrl] = useState("");
   const [format, setFormat] = useState<Format>("mp4");
+  const [resolution, setResolution] = useState("1080");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [file, setFile] = useState<SavedFile | null>(null);
@@ -63,10 +66,13 @@ function App() {
     setFile(null);
     setBusy(true);
     try {
+      const input = { url: url.trim(), format };
       const response = await fetch("/api/download", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: url.trim(), format }),
+        body: JSON.stringify(
+          format === "mp4" ? { ...input, resolution: Number(resolution) } : input,
+        ),
         signal: abort.signal,
       });
       if (!response.ok) {
@@ -168,6 +174,25 @@ function App() {
                 })}
               </div>
             </fieldset>
+            {format === "mp4" && (
+              <>
+                <label htmlFor="video-resolution">{t("resolution")}</label>
+                <Select
+                  id="video-resolution"
+                  className="resolution-select"
+                  value={resolution}
+                  disabled={busy}
+                  onValueChange={(value) => {
+                    setResolution(value);
+                    clearResult();
+                  }}
+                  options={resolutions.map((value) => ({
+                    value,
+                    label: value === "2160" ? t("resolution4k") : `${value}p`,
+                  }))}
+                />
+              </>
+            )}
             <Button className="submit" type="submit" disabled={busy}>
               {busy ? (
                 <LoaderCircle className="spin" size={18} />
@@ -202,7 +227,7 @@ function App() {
             </div>
           </form>
         </Card>
-        <p className="limit">{t("limit")}</p>
+        <p className="platform-support">{t("platformSupport")}</p>
       </main>
     </div>
   );

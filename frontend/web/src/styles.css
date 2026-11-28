@@ -176,7 +176,7 @@ fieldset {
   font-size: 14px;
 }
 .option small,
-.limit {
+.platform-support {
   color: #5b665b;
   font-size: 12px;
 }
@@ -191,6 +191,22 @@ fieldset {
   background: #485d31;
   box-shadow: inset 0 0 0 3px #f2f7e9;
   border-color: #485d31;
+}
+.resolution-select,
+.vui-select-popup {
+  --vui-surface: #fafbf8;
+  --vui-text: #1d2526;
+  --vui-text-accent: #344e31;
+  --vui-line: #bfc6b9;
+  --vui-accent: #738851;
+  --vui-secondary: #f2f7e9;
+  --vui-radius: 9px;
+  --vui-shadow: #24301b26;
+  font-family: inherit;
+}
+form .resolution-select {
+  margin-bottom: 20px;
+  padding-inline: 14px;
 }
 form .submit {
   width: 100%;
@@ -215,7 +231,7 @@ form .secondary {
   background: transparent;
   color: #344e31;
 }
-.limit {
+.platform-support {
   margin: 18px 0;
 }
 .error,

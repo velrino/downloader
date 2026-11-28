@@ -21,8 +21,8 @@ app = FastAPI(
 )
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]"])
 slot = asyncio.Lock()
-MAX_BYTES = 128 * 1024 * 1024
 TIMEOUT = 600
+DEFAULT_RESOLUTION = 1080
 WEB_ORIGINS = {
     f"http://{host}:{port}"
     for host in ("localhost", "127.0.0.1")
@@ -33,6 +33,10 @@ WEB_ORIGINS = {
 class Download(BaseModel):
     url: str = Field(max_length=2048)
     format: Literal["mp4", "m4a"]
+    resolution: Literal[360, 480, 720, 1080, 1440, 2160] = Field(
+        default=DEFAULT_RESOLUTION,
+        description="Maximum video height in pixels for MP4 downloads. Ignored for M4A.",
+    )
 
 
 def video_id(raw: str) -> str:
@@ -68,28 +72,26 @@ class TemporaryDownload(FileResponse):
             slot.release()
 
 
-def workspace_size(directory: Path) -> int:
-    total = 0
-    for item in directory.iterdir():
-        try:
-            total += item.stat().st_size
-        except FileNotFoundError:
-            # FFmpeg and yt-dlp can rename a completed stream between reads.
-            continue
-    return total
-
-
-async def prepare(directory: Path, identifier: str, fmt: str, request: Request) -> str:
-    options = (
-        ["-f", "bv[ext=mp4][height<=1080]+ba[ext=m4a]/b[ext=mp4][height<=1080]",
-         "--merge-output-format", "mp4"]
-        if fmt == "mp4" else ["-f", "ba/b", "-x", "--audio-format", "m4a"]
-    )
+async def prepare(
+    directory: Path, identifier: str, data: Download, request: Request
+) -> str:
+    if data.format == "mp4":
+        height = f"[height<={data.resolution}]"
+        video = "bv[ext=mp4]"
+        if data.resolution > DEFAULT_RESOLUTION:
+            # YouTube can offer higher resolutions as VP9 in WebM. FFmpeg can mux them into MP4.
+            video = "bv[vcodec~='^(avc1|av01|vp0?9)']"
+        options = [
+            "-f", f"{video}{height}+ba[ext=m4a]/b[ext=mp4]{height}",
+            "--merge-output-format", "mp4",
+        ]
+    else:
+        options = ["-f", "ba/b", "-x", "--audio-format", "m4a"]
     process = await asyncio.create_subprocess_exec(
         sys.executable, "-m", "yt_dlp", "--ignore-config", "--no-playlist",
         "--js-runtimes", "node", "--no-progress", "--quiet", "--no-simulate",
         "--match-filter", "!is_live & !is_upcoming",
-        "--max-filesize", str(MAX_BYTES), "--socket-timeout", "20", "--retries", "2",
+        "--socket-timeout", "20", "--retries", "2",
         "-o", str(directory / "media.%(ext)s"), "--print", "after_move:title",
         *options, "--", f"https://www.youtube.com/watch?v={identifier}",
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
@@ -102,8 +104,6 @@ async def prepare(directory: Path, identifier: str, fmt: str, request: Request) 
                 await asyncio.wait({result}, timeout=0.5)
                 if await request.is_disconnected():
                     raise HTTPException(499, "cancelled")
-                if workspace_size(directory) > MAX_BYTES * 3:
-                    raise HTTPException(413, "too_large")
             output, _ = result.result()
     except TimeoutError:
         raise HTTPException(504, "timeout")
@@ -118,7 +118,7 @@ async def prepare(directory: Path, identifier: str, fmt: str, request: Request) 
         raise HTTPException(422, "unavailable")
     title = output.decode(errors="replace").strip()
     safe_title = re.sub(r'[^\w .()\-]', '_', title).strip(' .')[:96] or identifier
-    return f"{safe_title}.{fmt}"
+    return f"{safe_title}.{data.format}"
 
 
 @app.get("/api/health")
@@ -139,12 +139,10 @@ async def download(data: Download, request: Request):
     directory = Path(tempfile.mkdtemp(prefix="downloader-"))
     await slot.acquire()
     try:
-        filename = await prepare(directory, identifier, data.format, request)
+        filename = await prepare(directory, identifier, data, request)
         file = directory / f"media.{data.format}"
         if not file.is_file() or file.stat().st_size == 0:
             raise HTTPException(422, "unavailable")
-        if file.stat().st_size > MAX_BYTES:
-            raise HTTPException(413, "too_large")
         media_type = "video/mp4" if data.format == "mp4" else "audio/mp4"
         return TemporaryDownload(file, filename=filename, media_type=media_type,
                                  headers={"Cache-Control": "no-store"})

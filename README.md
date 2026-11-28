@@ -52,10 +52,10 @@ The API uses the yt-dlp executable module and JavaScript challenge helpers insta
 ## Download a file
 
 1. Paste a video link from a supported platform.
-2. Choose **Video** for MP4 with sound up to 1080p, or **Audio only** for M4A.
+2. Choose **Video** for MP4 with sound and select a maximum resolution from 360p to 4K (2160p). The default is 1080p. Downloader uses an available resolution at or below the selected limit. Choose **Audio only** for M4A.
 3. Select **Download file**. Keep the tab open while the API prepares the attachment. Use **Save again** to reopen the browser download without fetching the media a second time.
 
-Active livestreams, upcoming broadcasts, playlist-only links, and videos requiring sign-in are outside the supported flow. Available formats depend on the source video. The local API accepts one download at a time, limits returned files to 128 MiB, and stops preparation after ten minutes. The browser holds the completed download in memory. Temporary media is removed after delivery, cancellation, or failure.
+Active livestreams, upcoming broadcasts, playlist-only links, and videos requiring sign-in are outside the supported flow. Available formats depend on the source video. The local API accepts one download at a time and stops preparation after ten minutes. File size depends on available disk space and browser resources. The browser buffers the completed download before saving it. Temporary media is removed after delivery, cancellation, or failure.
 
 ## Workspace
 
@@ -92,12 +92,12 @@ Open **http://127.0.0.1:4173**. The preview uses the same API proxy. The API is 
 
 `GET /api/health` returns the API process status. Interactive API documentation is available at **http://127.0.0.1:8371/docs**.
 
-`POST /api/download` accepts a JSON object with an HTTPS video URL from a supported platform and a format of `mp4` or `m4a`. A successful response contains the media attachment. To exercise it from a terminal:
+`POST /api/download` accepts a JSON object with an HTTPS video URL from a supported platform and a format of `mp4` or `m4a`. For MP4, the optional `resolution` field caps video height and accepts `360`, `480`, `720`, `1080`, `1440`, or `2160`. It defaults to `1080` and is ignored for M4A. A successful response contains the media attachment. To exercise it from a terminal:
 
 ```sh
 curl --fail --show-error http://127.0.0.1:8371/api/download \
   -H 'Content-Type: application/json' \
-  -d '{"url":"https://www.youtube.com/watch?v=jNQXAC9IVRw","format":"mp4"}' \
+  -d '{"url":"https://www.youtube.com/watch?v=jNQXAC9IVRw","format":"mp4","resolution":720}' \
   --output example.mp4
 ffprobe -v error -show_entries stream=codec_type -of csv=p=0 example.mp4
 ```
