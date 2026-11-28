@@ -1,0 +1,19 @@
+# Node.js and Turborepo
+node_modules/
+dist/
+.turbo/
+*.tsbuildinfo
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local configuration
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Output from the README download example
+/example.mp4

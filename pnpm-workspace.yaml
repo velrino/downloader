@@ -1,0 +1,6 @@
+packages:
+  - frontend/web
+  - backend/api
+onlyBuiltDependencies:
+  - esbuild
+  - '@tailwindcss/oxide'
